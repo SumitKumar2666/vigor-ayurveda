@@ -9,6 +9,12 @@ export default function Home() {
           <h1 className="text-5xl md:text-6xl font-bold mb-6">
             Build Your Daily Vigor
           </h1>
+          {/* Hero image */}
+          <img
+            src="/assets/images/hero.jpg"
+            alt="Herbal supplements"
+            className="mx-auto mt-8 rounded-lg shadow-lg w-full max-w-4xl h-auto"
+          />
           <p className="text-xl text-gray-700 mb-8 max-w-2xl mx-auto">
             Stacks that support stamina, strength & confidence—rooted in Ayurveda, built for today.
           </p>
