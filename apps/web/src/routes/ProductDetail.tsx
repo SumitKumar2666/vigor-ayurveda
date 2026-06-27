@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { ArrowLeft, ShoppingCart, Check, ChevronRight } from 'lucide-react';
 import { useCartStore } from '../store/cart';
 import api from '../lib/api';
 
@@ -14,10 +15,7 @@ interface Product {
   mrp: number;
   images: string[];
   stock: number;
-  categoryId: {
-    name: string;
-    slug: string;
-  };
+  categoryId: { name: string; slug: string };
 }
 
 export default function ProductDetail() {
@@ -26,147 +24,255 @@ export default function ProductDetail() {
   const [product, setProduct] = useState<Product | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [added, setAdded] = useState(false);
   const addToCart = useCartStore((state) => state.addToCart);
 
   useEffect(() => {
-    const fetchProduct = async () => {
-      try {
-        const response = await api.get(`/products/${slug}`);
-        setProduct(response.data);
-      } catch (error) {
-        console.error('Failed to fetch product:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (slug) {
-      fetchProduct();
-    }
+    if (!slug) return;
+    setLoading(true);
+    api.get(`/products/${slug}`)
+      .then((res) => setProduct(res.data))
+      .catch(() => setProduct(null))
+      .finally(() => setLoading(false));
   }, [slug]);
 
   const handleAddToCart = () => {
-    if (product) {
+    if (!product) return;
+    for (let i = 0; i < quantity; i++) {
       addToCart({
         _id: product._id,
         id: product._id,
         title: product.title,
         price: product.price,
         image: product.images[0] || '',
-        images: product.images
+        images: product.images,
       });
-      navigate('/cart');
     }
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2000);
   };
 
   if (loading) {
-    return <div className="container mx-auto px-4 py-8">Loading...</div>;
+    return (
+      <div className="min-h-screen bg-sand flex items-center justify-center">
+        <div className="animate-pulse space-y-4 w-full max-w-4xl px-4">
+          <div className="h-4 bg-sage w-32 rounded" />
+          <div className="h-80 bg-sage rounded" />
+        </div>
+      </div>
+    );
   }
 
   if (!product) {
-    return <div className="container mx-auto px-4 py-8">Product not found</div>;
+    return (
+      <div className="min-h-screen bg-sand flex flex-col items-center justify-center gap-4">
+        <h2 className="font-display text-2xl text-charcoal">Product not found</h2>
+        <Link to="/shop" className="text-olive text-sm font-medium hover:underline">← Back to Shop</Link>
+      </div>
+    );
   }
 
-  const discount = Math.round(((product.mrp - product.price) / product.mrp) * 100);
+  const discount = product.mrp
+    ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
+    : 0;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <button onClick={() => navigate(-1)} className="mb-4 text-emerald-600 hover:text-emerald-700">
-        ← Back
-      </button>
+    <div className="font-ui bg-sand min-h-screen">
 
-      <div className="grid md:grid-cols-2 gap-8">
-        {/* Product Image */}
-        <div>
-          <img
-            src={product.images[0] || '/placeholder-product.jpg'}
-            alt={product.title}
-            className="w-full rounded-lg shadow-lg"
-          />
+      {/* Breadcrumb */}
+      <div className="border-b border-olive/10 bg-sand">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-2 text-xs text-stone font-light">
+          <Link to="/" className="hover:text-olive transition-colors">Home</Link>
+          <ChevronRight size={12} />
+          <Link to="/shop" className="hover:text-olive transition-colors">Shop</Link>
+          <ChevronRight size={12} />
+          {product.categoryId?.name && (
+            <>
+              <Link to={`/shop?category=${product.categoryId.slug}`} className="hover:text-olive transition-colors">
+                {product.categoryId.name}
+              </Link>
+              <ChevronRight size={12} />
+            </>
+          )}
+          <span className="text-charcoal">{product.title}</span>
         </div>
+      </div>
 
-        {/* Product Details */}
-        <div>
-          <div className="text-sm text-emerald-600 mb-2">{product.categoryId.name}</div>
-          <h1 className="text-3xl font-bold mb-4">{product.title}</h1>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <button
+          onClick={() => navigate(-1)}
+          className="inline-flex items-center gap-2 text-stone text-sm font-light hover:text-olive transition-colors mb-8"
+        >
+          <ArrowLeft size={14} /> Back
+        </button>
 
-          <div className="flex items-center gap-4 mb-6">
-            <span className="text-3xl font-bold text-emerald-600">₹{product.price}</span>
-            <span className="text-xl text-gray-400 line-through">₹{product.mrp}</span>
-            <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-sm font-semibold">
-              {discount}% OFF
-            </span>
+        <div className="grid md:grid-cols-2 gap-14">
+
+          {/* Image */}
+          <div>
+            <div className="bg-sage/40 border border-olive/10 aspect-square overflow-hidden relative">
+              {discount > 0 && (
+                <span className="absolute top-4 left-4 bg-olive text-white text-xs font-bold px-3 py-1 z-10">
+                  {discount}% OFF
+                </span>
+              )}
+              {product.images[0] ? (
+                <img
+                  src={product.images[0]}
+                  alt={product.title}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <svg viewBox="0 0 120 120" className="w-32 h-32 opacity-20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M60 15 Q45 35 45 60 Q45 85 60 95 Q75 85 75 60 Q75 35 60 15Z" fill="#2F4D34"/>
+                    <line x1="50" y1="82" x2="70" y2="50" stroke="#C7A24A" strokeWidth="1.5"/>
+                  </svg>
+                </div>
+              )}
+            </div>
           </div>
 
-          <p className="text-gray-700 mb-6">{product.description}</p>
-
-          {/* Stock Status */}
-          <div className="mb-6">
-            {product.stock > 0 ? (
-              <span className="text-green-600 font-semibold">In Stock ({product.stock} available)</span>
-            ) : (
-              <span className="text-red-600 font-semibold">Out of Stock</span>
+          {/* Details */}
+          <div>
+            {product.categoryId?.name && (
+              <p className="label-spaced text-stone mb-3">{product.categoryId.name}</p>
             )}
-          </div>
+            <h1 className="font-display text-3xl sm:text-4xl text-charcoal font-normal leading-tight mb-5">
+              {product.title}
+            </h1>
 
-          {/* Quantity Selector */}
-          {product.stock > 0 && (
+            {/* Price */}
+            <div className="flex items-baseline gap-3 mb-6">
+              <span className="text-3xl font-bold text-olive">₹{product.price}</span>
+              {product.mrp > product.price && (
+                <span className="text-xl text-stone line-through font-light">₹{product.mrp}</span>
+              )}
+              {discount > 0 && (
+                <span className="text-xs font-bold text-olive border border-olive/30 px-2 py-0.5">
+                  {discount}% OFF
+                </span>
+              )}
+            </div>
+
+            <div className="h-px bg-olive/10 mb-6" />
+
+            <p className="text-stone font-light text-sm leading-relaxed mb-8">{product.description}</p>
+
+            {/* Stock */}
             <div className="mb-6">
-              <label className="block text-sm font-medium mb-2">Quantity:</label>
-              <div className="flex items-center gap-4">
+              {product.stock > 0 ? (
+                <span className="inline-flex items-center gap-1.5 text-xs text-olive font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-olive inline-block" />
+                  In Stock · {product.stock} available
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs text-red-600 font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
+                  Out of Stock
+                </span>
+              )}
+            </div>
+
+            {/* Quantity */}
+            {product.stock > 0 && (
+              <div className="flex items-center gap-0 mb-6">
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="px-4 py-2 border rounded-lg hover:bg-gray-50"
+                  className="w-10 h-10 border border-olive/20 text-charcoal hover:bg-sage/50 transition-colors text-lg font-light"
                 >
-                  -
+                  −
                 </button>
-                <span className="text-xl font-semibold">{quantity}</span>
+                <span className="w-12 h-10 border-t border-b border-olive/20 flex items-center justify-center text-sm font-medium">
+                  {quantity}
+                </span>
                 <button
                   onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
-                  className="px-4 py-2 border rounded-lg hover:bg-gray-50"
+                  className="w-10 h-10 border border-olive/20 text-charcoal hover:bg-sage/50 transition-colors text-lg font-light"
                 >
                   +
                 </button>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Add to Cart Button */}
-          <button
-            onClick={handleAddToCart}
-            disabled={product.stock === 0}
-            className="w-full bg-emerald-600 text-white py-3 rounded-lg font-semibold hover:bg-emerald-700 disabled:bg-gray-400 disabled:cursor-not-allowed mb-6"
-          >
-            {product.stock > 0 ? 'Add to Cart' : 'Out of Stock'}
-          </button>
+            {/* CTA */}
+            <button
+              onClick={handleAddToCart}
+              disabled={product.stock === 0}
+              className={`w-full flex items-center justify-center gap-2 py-4 text-sm font-bold transition-colors mb-4 ${
+                added
+                  ? 'bg-gold text-charcoal'
+                  : product.stock === 0
+                  ? 'bg-stone/30 text-stone cursor-not-allowed'
+                  : 'bg-olive text-white hover:bg-olive-dark'
+              }`}
+            >
+              {added ? (
+                <><Check size={16} /> Added to Cart</>
+              ) : product.stock > 0 ? (
+                <><ShoppingCart size={16} /> Add to Cart</>
+              ) : (
+                'Out of Stock'
+              )}
+            </button>
 
-          {/* Benefits */}
-          {product.benefits.length > 0 && (
-            <div className="mb-6">
-              <h3 className="text-xl font-semibold mb-3">Key Benefits:</h3>
-              <ul className="space-y-2">
-                {product.benefits.map((benefit, index) => (
-                  <li key={index} className="flex items-start gap-2">
-                    <span className="text-emerald-600 mt-1">✓</span>
-                    <span>{benefit}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+            {product.stock > 0 && (
+              <button
+                onClick={() => { handleAddToCart(); navigate('/cart'); }}
+                disabled={product.stock === 0}
+                className="w-full border border-olive text-olive py-3.5 text-sm font-medium hover:bg-sage/40 transition-colors"
+              >
+                Buy Now
+              </button>
+            )}
 
-          {/* Ingredients */}
-          {product.ingredients.length > 0 && (
-            <div>
-              <h3 className="text-xl font-semibold mb-3">Ingredients:</h3>
-              <ul className="space-y-2">
-                {product.ingredients.map((ingredient, index) => (
-                  <li key={index} className="text-gray-700">• {ingredient}</li>
-                ))}
-              </ul>
+            {/* Shipping note */}
+            <p className="text-xs text-stone font-light mt-4 text-center">
+              ✓ Free shipping on orders above ₹999 &nbsp;·&nbsp; ✓ Authentic Ayurvedic herbs
+            </p>
+
+            {/* Divider */}
+            <div className="ornament-divider mt-8">
+              <div className="ornament-divider-diamond" />
             </div>
-          )}
+
+            {/* Benefits */}
+            {product.benefits.length > 0 && (
+              <div className="mb-8">
+                <h3 className="font-display text-lg text-charcoal font-normal mb-4">Key Benefits</h3>
+                <ul className="space-y-3">
+                  {product.benefits.map((b, i) => (
+                    <li key={i} className="flex items-start gap-3 text-sm text-stone font-light">
+                      <Check size={14} className="text-olive mt-0.5 flex-shrink-0" />
+                      {b}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Ingredients */}
+            {product.ingredients.length > 0 && (
+              <div>
+                <h3 className="font-display text-lg text-charcoal font-normal mb-4">Ingredients</h3>
+                <div className="flex flex-wrap gap-2">
+                  {product.ingredients.map((ing, i) => (
+                    <span key={i} className="text-xs border border-olive/20 text-olive px-3 py-1 font-light">
+                      {ing}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
+      </div>
+
+      {/* Disclaimer */}
+      <div className="bg-parchment border-t border-olive/10 py-4 text-center">
+        <p className="text-xs text-stone font-light">
+          Educational content. Not medical advice. Results vary. Consult a qualified Ayurvedic practitioner.
+        </p>
       </div>
     </div>
   );

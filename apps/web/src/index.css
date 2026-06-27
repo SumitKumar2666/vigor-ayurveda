@@ -3,18 +3,83 @@
 @tailwind utilities;
 
 :root {
+  /* Brand colour tokens */
+  --color-herbal-olive: #2F4D34;
+  --color-deep-forest: #2C4A2E;
+  --color-gold: #C7A24A;
+  --color-dark-gold: #B8860B;
+  --color-charcoal: #222222;
+  --color-stone: #6B6B6B;
+  --color-sand: #F2F2EB;
+  --color-pale-sage: #E8EDE8;
+  --color-parchment: #F7F3EC;
+  --color-white: #FFFFFF;
+
+  /* Legacy tokens */
   --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
-  --primary: 222.2 47.4% 11.2%;
-  --primary-foreground: 210 40% 98%;
-  --border: 214.3 31.8% 91.4%;
+  --foreground: 0 0% 13%;
+  --primary: 133 24% 25%;
+  --primary-foreground: 60 9% 97%;
+  --border: 60 5% 85%;
+
+  /* Font tokens */
+  --font-display: 'Lora', Georgia, serif;
+  --font-ui: 'Poppins', system-ui, sans-serif;
 }
 
 @layer base {
   * {
     @apply border-border;
   }
+
+  html {
+    font-family: var(--font-ui);
+    background-color: var(--color-sand);
+    color: var(--color-charcoal);
+    -webkit-font-smoothing: antialiased;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    background-color: var(--color-sand);
+    color: var(--color-charcoal);
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+}
+
+@layer components {
+  /* Ornamental divider — line + gold diamond */
+  .ornament-divider {
+    @apply flex items-center gap-4 my-8;
+  }
+  .ornament-divider::before,
+  .ornament-divider::after {
+    content: '';
+    @apply flex-1 h-px bg-olive/30;
+  }
+  .ornament-divider-diamond {
+    @apply w-2 h-2 rotate-45 bg-gold;
+  }
+
+  /* Spaced label (ALL CAPS category) */
+  .label-spaced {
+    font-family: var(--font-ui);
+    font-weight: 300;
+    font-size: 0.625rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-stone);
+  }
+
+  /* Gold rule tagline flanking */
+  .tagline-ruled {
+    @apply flex items-center gap-3;
+  }
+  .tagline-ruled::before,
+  .tagline-ruled::after {
+    content: '';
+    @apply flex-1 h-px bg-gold/60;
   }
 }

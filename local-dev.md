@@ -166,6 +166,12 @@ docker compose down
 
 ## Troubleshooting
 
+**Tailwind styles not applying (brand colors appear unstyled)**
+- Make sure `apps/web/postcss.config.cjs` exists. Without it, Vite won't run Tailwind through PostCSS and no utility classes will be generated.
+- After adding or changing `postcss.config.cjs` or `tailwind.config.ts`, restart the dev server completely (kill & re-run `npm run dev`).
+
+
+
 **API fails to connect to MongoDB**
 - Make sure Docker is running: `docker ps`
 - Start MongoDB: `docker compose up -d mongodb`
