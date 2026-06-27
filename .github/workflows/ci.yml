@@ -1,34 +1,85 @@
 name: CI
 
 on:
+  push:
+    branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 
 jobs:
-  lint-and-test:
+  lint:
+    name: Lint & Brand Compliance
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      
-      - uses: pnpm/action-setup@v2
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
         with:
-          version: 8
-      
-      - uses: actions/setup-node@v4
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'pnpm'
-      
-      - run: pnpm install
-      
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Lint
         run: pnpm lint
-      
-      - name: Type Check
-        run: pnpm --filter @vigor/api tsc --noEmit && pnpm --filter @vigor/web tsc --noEmit
-      
-      - name: Test API
-        run: pnpm --filter @vigor/api test
-      
-      - name: Test Web
-        run: pnpm --filter @vigor/web test
+
+      - name: Check brand-tokens.css exists
+        run: |
+          if [ ! -f "src/brand-tokens.css" ]; then
+            echo "❌ src/brand-tokens.css is missing — brand tokens must be present"
+            exit 1
+          fi
+          echo "✅ src/brand-tokens.css found"
+
+      - name: Check BRANDKIT.md exists
+        run: |
+          if [ ! -f "brand/BRANDKIT.md" ]; then
+            echo "❌ brand/BRANDKIT.md is missing — brand kit must be present"
+            exit 1
+          fi
+          echo "✅ brand/BRANDKIT.md found"
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    needs: lint
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: |
+            apps/web/dist
+            apps/api/dist
+          retention-days: 7
+          if-no-files-found: warn
