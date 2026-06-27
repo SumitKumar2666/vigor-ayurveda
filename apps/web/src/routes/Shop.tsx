@@ -21,6 +21,14 @@ export default function Shop() {
 
   return (
     <div className="container mx-auto px-4 py-12">
+      {/* Shop page banner */}
+      <div className="mb-8 text-center">
+        <img
+          src="https://images.unsplash.com/photo-1600180758895-0c5c5c5c5c5c?auto=format&fit=crop&w=1200&q=80"
+          alt="Shop banner"
+          className="mx-auto rounded-lg shadow-md max-w-full h-auto"
+        />
+      </div>
       <h1 className="text-4xl font-bold mb-8">Shop Our Stacks</h1>
 
       <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -31,7 +39,7 @@ export default function Shop() {
                 <img
                   src={product.images[0] || '/placeholder-product.jpg'}
                   alt={product.title}
-                  className="w-full h-full object-cover"
+                  className="w-full h-48 object-cover rounded-t-lg"
                 />
               </div>
               <div className="p-4">

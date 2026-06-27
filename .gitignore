@@ -1,11 +1,55 @@
-node_modules
-dist
-build
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Environment variables — never commit secrets
 .env
 .env.local
-*.log
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# Editor & OS
 .DS_Store
-coverage
-.next
-.turbo
-.vercel
+.idea/
+.vscode/
+*.swp
+*.swo
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+logs/
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Turbo
+.turbo/
+
+# Vercel
+.vercel/
+
+# Brand source files — store in Canva / Google Drive, not in git
+brand/*.pdf
+brand/*.ai
+brand/*.eps
+brand/*.sketch
+brand/*.fig
+brand/*.xd
+
+# Temp / scratch
+*.tmp
+*.temp
