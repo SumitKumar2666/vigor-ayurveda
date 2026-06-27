@@ -338,13 +338,68 @@ docker-compose logs mongodb
 - [API Documentation](./apps/api/README.md) - API endpoints and usage
 - [Frontend Documentation](./apps/web/README.md) - Component documentation
 
+## Brand
+
+![Brand Kit v2.0](https://img.shields.io/badge/Brand%20Kit-v2.0-2F4D34?style=flat-square)
+![Canva](https://img.shields.io/badge/Canva-kAHMwkQthLI-C7A24A?style=flat-square)
+
+vigorAyurveda follows a documented brand system. All contributors working on user-facing output must read the brand kit before opening a PR.
+
+### Brand Quick Reference
+
+| Token | Value |
+|---|---|
+| **Primary colour** | Herbal Olive `#2F4D34` |
+| **Accent colour** | Ayurvedic Gold `#C7A24A` |
+| **Background** | Sand `#F2F2EB` |
+| **Body text** | Charcoal `#222222` |
+| **Display font** | Lora (Google Fonts) — Regular + Italic |
+| **UI font** | Poppins (Google Fonts) — 300 / 400 / 500 / 700 |
+| **Primary tagline** | Rooted in Nature. Backed by Tradition. |
+| **Instagram** | [@VigorAyurveda](https://instagram.com/VigorAyurveda) |
+
+### Brand Files
+
+| File | Purpose |
+|---|---|
+| [`brand/BRANDKIT.md`](brand/BRANDKIT.md) | Full brand system — colours, typography, logo, voice, social |
+| [`brand/DESIGN_PHILOSOPHY.md`](brand/DESIGN_PHILOSOPHY.md) | Creative brief — Verdant Sovereignty |
+| [`src/brand-tokens.css`](src/brand-tokens.css) | CSS custom properties for all brand tokens |
+
+### Repository Structure
+
+```
+vigor-ayurveda/
+├── apps/
+│   ├── api/                  # NestJS backend
+│   └── web/                  # React + Vite frontend
+├── brand/
+│   ├── BRANDKIT.md           # Brand system reference (v2.0)
+│   └── DESIGN_PHILOSOPHY.md  # Creative brief — Verdant Sovereignty
+├── docs/
+│   ├── ROADMAP.md            # 5-phase product plan
+│   └── CONTRIBUTING.md       # Branching, commits, brand compliance
+├── src/
+│   └── brand-tokens.css      # CSS custom properties (colours, type, spacing)
+├── .github/
+│   ├── ISSUE_TEMPLATE/       # Feature request + bug report templates
+│   └── workflows/            # CI pipeline with brand compliance checks
+├── DEPLOY.md                 # Deployment guide
+└── README.md
+```
+
+---
+
 ## Contributing
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'feat: add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+See [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) for the full guide — branching strategy, conventional commits, brand compliance checklist, and PR process.
+
+Quick start:
+
+1. Branch off `dev`: `git checkout -b feature/your-feature`
+2. Read [`brand/BRANDKIT.md`](brand/BRANDKIT.md) if touching anything user-facing
+3. Follow the [Conventional Commits](https://www.conventionalcommits.org/) format
+4. Open a PR targeting `dev` — review by @SumitKumar2666
 
 ## License
 
