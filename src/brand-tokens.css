@@ -21,6 +21,7 @@
   --color-dark-gold:    #b8860b;   /* Gold on dark backgrounds */
   --color-pale-sage:    #e8ede8;   /* Subtle dividers, form inputs */
   --color-parchment:    #f7f3ec;   /* Alternate background, cards */
+  --color-white:        #ffffff;   /* Reversed logo, text on dark */
 
   /* ─── Colours — Semantic Aliases ───────────────────────────────────────── */
 
@@ -126,7 +127,7 @@
   --color-bg:         var(--color-herbal-olive);
   --color-bg-alt:     var(--color-deep-forest);
   --color-bg-subtle:  #243d27;
-  --color-text:       var(--color-sand);
+  --color-text:       var(--color-white);
   --color-text-muted: var(--color-pale-sage);
   --color-accent:     var(--color-dark-gold);
 
