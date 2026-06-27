@@ -1,19 +1,18 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import { ChevronRight, Lock } from 'lucide-react';
 import { useCartStore } from '../store/cart';
 import { useAuthStore } from '../store/auth';
 import api from '../lib/api';
 
 interface ShippingAddress {
-  name: string;
-  phone: string;
-  addressLine1: string;
-  addressLine2: string;
-  city: string;
-  state: string;
-  pincode: string;
-  country: string;
+  name: string; phone: string; addressLine1: string;
+  addressLine2: string; city: string; state: string;
+  pincode: string; country: string;
 }
+
+const inputClass =
+  'w-full border border-olive/20 bg-sand px-4 py-2.5 text-sm text-charcoal font-light placeholder:text-stone/60 focus:outline-none focus:border-olive/60 transition-colors';
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -21,96 +20,55 @@ export default function Checkout() {
   const { user } = useAuthStore();
   const [loading, setLoading] = useState(false);
 
-  const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
-    name: user?.name || '',
-    phone: '',
-    addressLine1: '',
-    addressLine2: '',
-    city: '',
-    state: '',
-    pincode: '',
-    country: 'India',
+  const [addr, setAddr] = useState<ShippingAddress>({
+    name: user?.name || '', phone: '', addressLine1: '',
+    addressLine2: '', city: '', state: '', pincode: '', country: 'India',
   });
 
-  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
   const tax = Math.round(subtotal * 0.18);
   const shipping = subtotal > 999 ? 0 : 99;
   const total = subtotal + tax + shipping;
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setShippingAddress({
-      ...shippingAddress,
-      [e.target.name]: e.target.value,
-    });
-  };
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
+    setAddr({ ...addr, [e.target.name]: e.target.value });
 
   const handlePlaceOrder = async () => {
-    if (!user) {
-      navigate('/auth');
-      return;
-    }
-
+    if (!user) { navigate('/auth'); return; }
     setLoading(true);
-
     try {
-      // Create order
       const orderData = {
-        items: items.map((item) => ({
-          productId: item._id,
-          title: item.title,
-          price: item.price,
-          quantity: item.quantity,
-        })),
-        subtotal,
-        tax,
-        shipping,
-        total,
-        shippingAddress,
+        items: items.map((i) => ({ productId: i._id, title: i.title, price: i.price, quantity: i.quantity })),
+        subtotal, tax, shipping, total, shippingAddress: addr,
       };
-
-      const orderResponse = await api.post('/orders', orderData);
-      const order = orderResponse.data;
-
-      // Create Razorpay order
-      const paymentResponse = await api.post('/payments/razorpay/order', {
-        orderId: order._id,
-      });
+      const { data: order } = await api.post('/orders', orderData);
+      const { data: payment } = await api.post('/payments/razorpay/order', { orderId: order._id });
 
       const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID || paymentResponse.data.key_id,
-        amount: paymentResponse.data.amount * 100, // Convert to paise
-        currency: paymentResponse.data.currency,
-        name: 'Vigor Ayurveda',
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID || payment.key_id,
+        amount: payment.amount * 100,
+        currency: payment.currency,
+        name: 'vigorAyurveda',
         description: 'Order Payment',
-        order_id: paymentResponse.data.order_id,
-        handler: async function (response: any) {
+        order_id: payment.order_id,
+        handler: async (response: any) => {
           try {
             await api.post('/payments/razorpay/verify', {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             });
-
             clearCart();
             navigate('/account?tab=orders&success=true');
-          } catch (error) {
-            console.error('Payment verification failed:', error);
+          } catch {
             alert('Payment verification failed. Please contact support.');
           }
         },
-        prefill: {
-          name: shippingAddress.name,
-          contact: shippingAddress.phone,
-        },
-        theme: {
-          color: '#059669',
-        },
+        prefill: { name: addr.name, contact: addr.phone },
+        theme: { color: '#2F4D34' },
       };
-
-      const razorpay = new (window as any).Razorpay(options);
-      razorpay.open();
-    } catch (error) {
-      console.error('Order creation failed:', error);
+      new (window as any).Razorpay(options).open();
+    } catch {
       alert('Failed to create order. Please try again.');
     } finally {
       setLoading(false);
@@ -119,184 +77,132 @@ export default function Checkout() {
 
   if (items.length === 0) {
     return (
-      <div className="container mx-auto px-4 py-16 text-center">
-        <h1 className="text-3xl font-bold mb-4">Your Cart is Empty</h1>
-        <button
-          onClick={() => navigate('/shop')}
-          className="bg-emerald-600 text-white px-6 py-3 rounded-lg hover:bg-emerald-700"
-        >
-          Continue Shopping
-        </button>
+      <div className="min-h-screen bg-sand font-ui flex flex-col items-center justify-center gap-4">
+        <h1 className="font-display text-3xl text-charcoal font-normal">Cart is Empty</h1>
+        <Link to="/shop" className="bg-olive text-white px-6 py-3 text-sm font-bold hover:bg-olive-dark transition-colors">
+          Shop Stacks
+        </Link>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="container mx-auto px-4 py-16 text-center">
-        <h1 className="text-3xl font-bold mb-4">Please Login to Continue</h1>
-        <button
-          onClick={() => navigate('/auth')}
-          className="bg-emerald-600 text-white px-6 py-3 rounded-lg hover:bg-emerald-700"
-        >
-          Login / Register
-        </button>
+      <div className="min-h-screen bg-sand font-ui flex flex-col items-center justify-center gap-6 px-4">
+        <h1 className="font-display text-3xl text-charcoal font-normal text-center">Sign in to Continue</h1>
+        <p className="text-stone font-light text-sm text-center max-w-xs">
+          Create an account or sign in to place your order and track your wellness journey.
+        </p>
+        <Link to="/auth" className="bg-olive text-white px-8 py-3.5 text-sm font-bold hover:bg-olive-dark transition-colors">
+          Sign In / Register
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-8">Checkout</h1>
+    <div className="font-ui bg-sand min-h-screen">
+      {/* Header */}
+      <div className="bg-olive py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2 text-white/50 text-xs mb-3">
+            <Link to="/cart" className="hover:text-white">Cart</Link>
+            <ChevronRight size={12} />
+            <span className="text-white">Checkout</span>
+          </div>
+          <h1 className="font-display text-4xl text-white font-normal">Checkout</h1>
+        </div>
+      </div>
 
-      <div className="grid lg:grid-cols-3 gap-8">
-        {/* Shipping Address Form */}
-        <div className="lg:col-span-2">
-          <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-xl font-bold mb-4">Shipping Address</h2>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="grid lg:grid-cols-3 gap-10">
+
+          {/* Shipping Form */}
+          <div className="lg:col-span-2 border border-olive/10 bg-parchment p-7">
+            <h2 className="font-display text-xl text-charcoal font-normal mb-6">Shipping Address</h2>
 
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Full Name*</label>
-                <input
-                  type="text"
-                  name="name"
-                  value={shippingAddress.name}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full border rounded-lg px-3 py-2"
-                />
+                <label className="label-spaced text-stone block mb-1.5">Full Name *</label>
+                <input name="name" value={addr.name} onChange={handleChange} required className={inputClass} placeholder="Your full name" />
               </div>
-
               <div>
-                <label className="block text-sm font-medium mb-1">Phone Number*</label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={shippingAddress.phone}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full border rounded-lg px-3 py-2"
-                />
+                <label className="label-spaced text-stone block mb-1.5">Phone *</label>
+                <input name="phone" type="tel" value={addr.phone} onChange={handleChange} required className={inputClass} placeholder="+91 XXXXX XXXXX" />
               </div>
-
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium mb-1">Address Line 1*</label>
-                <input
-                  type="text"
-                  name="addressLine1"
-                  value={shippingAddress.addressLine1}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full border rounded-lg px-3 py-2"
-                />
+                <label className="label-spaced text-stone block mb-1.5">Address Line 1 *</label>
+                <input name="addressLine1" value={addr.addressLine1} onChange={handleChange} required className={inputClass} placeholder="House / flat / street" />
               </div>
-
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium mb-1">Address Line 2</label>
-                <input
-                  type="text"
-                  name="addressLine2"
-                  value={shippingAddress.addressLine2}
-                  onChange={handleInputChange}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
+                <label className="label-spaced text-stone block mb-1.5">Address Line 2</label>
+                <input name="addressLine2" value={addr.addressLine2} onChange={handleChange} className={inputClass} placeholder="Landmark (optional)" />
               </div>
-
               <div>
-                <label className="block text-sm font-medium mb-1">City*</label>
-                <input
-                  type="text"
-                  name="city"
-                  value={shippingAddress.city}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full border rounded-lg px-3 py-2"
-                />
+                <label className="label-spaced text-stone block mb-1.5">City *</label>
+                <input name="city" value={addr.city} onChange={handleChange} required className={inputClass} placeholder="City" />
               </div>
-
               <div>
-                <label className="block text-sm font-medium mb-1">State*</label>
-                <input
-                  type="text"
-                  name="state"
-                  value={shippingAddress.state}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full border rounded-lg px-3 py-2"
-                />
+                <label className="label-spaced text-stone block mb-1.5">State *</label>
+                <input name="state" value={addr.state} onChange={handleChange} required className={inputClass} placeholder="State" />
               </div>
-
               <div>
-                <label className="block text-sm font-medium mb-1">Pincode*</label>
-                <input
-                  type="text"
-                  name="pincode"
-                  value={shippingAddress.pincode}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full border rounded-lg px-3 py-2"
-                />
+                <label className="label-spaced text-stone block mb-1.5">Pincode *</label>
+                <input name="pincode" value={addr.pincode} onChange={handleChange} required className={inputClass} placeholder="6-digit pincode" />
               </div>
-
               <div>
-                <label className="block text-sm font-medium mb-1">Country</label>
-                <input
-                  type="text"
-                  name="country"
-                  value={shippingAddress.country}
-                  readOnly
-                  className="w-full border rounded-lg px-3 py-2 bg-gray-50"
-                />
+                <label className="label-spaced text-stone block mb-1.5">Country</label>
+                <input name="country" value={addr.country} readOnly className={`${inputClass} bg-sage/40 cursor-default`} />
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Order Summary */}
-        <div>
-          <div className="bg-white p-6 rounded-lg shadow sticky top-4">
-            <h2 className="text-xl font-bold mb-4">Order Summary</h2>
+          {/* Order Summary */}
+          <div className="lg:col-span-1">
+            <div className="border border-olive/10 bg-parchment p-7 sticky top-24">
+              <h2 className="font-display text-xl text-charcoal font-normal mb-6">Order Summary</h2>
 
-            <div className="space-y-3 mb-4">
-              {items.map((item) => (
-                <div key={item._id} className="flex justify-between text-sm">
-                  <span>
-                    {item.title} x {item.quantity}
-                  </span>
-                  <span>₹{item.price * item.quantity}</span>
+              <div className="space-y-3 mb-5 text-sm">
+                {items.map((item) => (
+                  <div key={item._id} className="flex justify-between text-stone font-light">
+                    <span className="truncate pr-2">{item.title} × {item.quantity}</span>
+                    <span className="flex-shrink-0">₹{item.price * item.quantity}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="h-px bg-olive/10 mb-4" />
+              <div className="space-y-3 text-sm mb-4">
+                <div className="flex justify-between text-stone font-light">
+                  <span>Subtotal</span><span>₹{subtotal}</span>
                 </div>
-              ))}
-            </div>
-
-            <div className="border-t pt-3 space-y-2 mb-4">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span>₹{subtotal}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Tax (18% GST)</span>
-                <span>₹{tax}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Shipping</span>
-                <span>{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
-              </div>
-              <div className="border-t pt-2">
-                <div className="flex justify-between font-bold text-lg">
-                  <span>Total</span>
-                  <span>₹{total}</span>
+                <div className="flex justify-between text-stone font-light">
+                  <span>Tax (18% GST)</span><span>₹{tax}</span>
+                </div>
+                <div className="flex justify-between text-stone font-light">
+                  <span>Shipping</span>
+                  <span className={shipping === 0 ? 'text-olive font-medium' : ''}>{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
                 </div>
               </div>
-            </div>
 
-            <button
-              onClick={handlePlaceOrder}
-              disabled={loading}
-              className="w-full bg-emerald-600 text-white py-3 rounded-lg font-semibold hover:bg-emerald-700 disabled:bg-gray-400"
-            >
-              {loading ? 'Processing...' : 'Place Order & Pay'}
-            </button>
+              <div className="h-px bg-olive/10 mb-4" />
+              <div className="flex justify-between font-bold text-charcoal mb-8">
+                <span>Total</span><span>₹{total}</span>
+              </div>
+
+              <button
+                onClick={handlePlaceOrder}
+                disabled={loading}
+                className="w-full bg-olive text-white py-4 text-sm font-bold hover:bg-olive-dark transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                <Lock size={14} />
+                {loading ? 'Processing…' : 'Place Order & Pay'}
+              </button>
+
+              <p className="text-xs text-stone font-light text-center mt-4">
+                Secure payment via Razorpay
+              </p>
+            </div>
           </div>
         </div>
       </div>
